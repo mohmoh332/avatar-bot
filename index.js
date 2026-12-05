@@ -352,8 +352,6 @@ client.on('interactionCreate', async (interaction) => {
         { buffer: bannerBuffer, name: `banner-${bannerAttachment.name}` }
       ]
     });
-    const cacheTimer = setTimeout(() => mediaByMessage.delete(message.id), 15 * 60 * 1000);
-    cacheTimer.unref();
     try {
       await interaction.user.send({
         content: 'الأفتار والبنر كصورتين منفصلتين:',
