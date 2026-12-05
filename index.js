@@ -191,7 +191,10 @@ client.on('interactionCreate', async (interaction) => {
       await interaction.deferReply({ ephemeral: true });
       try {
         const originalFiles = [];
-        for (const attached of interaction.message.attachments.values()) {
+        const attachments = [...interaction.message.attachments.values()];
+        const separateFiles = attachments.length >= 3 ? attachments.slice(1) : attachments;
+
+        for (const attached of separateFiles) {
           const response = await fetch(attached.url);
           if (!response.ok) {
             throw new Error(`تعذر تنزيل الملف: HTTP ${response.status}`);
