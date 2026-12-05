@@ -38,6 +38,17 @@ healthServer.listen(port, () => {
   console.log(`سيرفر الصحة يعمل على المنفذ ${port}.`);
 });
 
+const keepAliveUrl = process.env.KEEP_ALIVE_URL;
+if (keepAliveUrl) {
+  setInterval(async () => {
+    try {
+      await fetch(`${keepAliveUrl.replace(/\/$/, '')}/health`);
+    } catch (error) {
+      console.error('تعذر فحص بقاء البوت نشطًا:', error.message);
+    }
+  }, 4 * 60 * 1000);
+}
+
 function drawCover(context, image, x, y, width, height) {
   const scale = Math.max(width / image.width, height / image.height);
   const renderedWidth = image.width * scale;
@@ -175,6 +186,59 @@ client.once('clientReady', async () => {
 });
 
 client.on('interactionCreate', async (interaction) => {
+  if (interaction.isButton()) {
+    if (interaction.customId === 'download_dm') {
+      await interaction.deferReply({ ephemeral: true });
+      try {
+        const originalFiles = [];
+        for (const attached of interaction.message.attachments.values()) {
+          const response = await fetch(attached.url);
+          if (!response.ok) {
+            throw new Error(`تعذر تنزيل الملف: HTTP ${response.status}`);
+          }
+          originalFiles.push(
+            new AttachmentBuilder(Buffer.from(await response.arrayBuffer()), {
+              name: attached.name
+            })
+          );
+        }
+
+        if (originalFiles.length === 0) {
+          await interaction.editReply({
+            content: 'لا توجد صور مرتبطة بهذه الرسالة القديمة.'
+          });
+          return;
+        }
+
+        await interaction.user.send({
+          content: 'صور البطاقة:',
+          files: originalFiles
+        });
+        await interaction.editReply({
+          content: 'تم إرسال الصور إلى الخاص.'
+        });
+      } catch (error) {
+        console.error('تعذر إرسال الملفات إلى الخاص:', error);
+        await interaction.editReply({
+          content: 'تعذر إرسال الصور إلى الخاص. تأكد من فتح الرسائل الخاصة، ثم جرّب مجددًا.'
+        }).catch(() => {});
+      }
+      return;
+    }
+
+    if (interaction.customId === 'delete_card') {
+      await interaction.deferReply({ ephemeral: true });
+      if (interaction.message.interactionMetadata?.user?.id !== interaction.user.id &&
+          interaction.message.interaction?.user?.id !== interaction.user.id) {
+        await interaction.editReply({ content: 'هذا الزر خاص بمن طلب البطاقة فقط.' });
+        return;
+      }
+      await interaction.message.delete().catch(() => {});
+      await interaction.deleteReply().catch(() => {});
+      return;
+    }
+  }
+
   if (!interaction.isChatInputCommand() || interaction.commandName !== 'media') {
     return;
   }
@@ -197,9 +261,15 @@ client.on('interactionCreate', async (interaction) => {
     }
 
     const cardBuffer = await createCard(targetUser, avatarAttachment, bannerAttachment);
-    const attachment = new AttachmentBuilder(cardBuffer, {
+        const attachment = new AttachmentBuilder(cardBuffer, {
       name: `${targetUser.username}-card.png`
     });
+        const avatarFile = new AttachmentBuilder(await downloadAttachment(avatarAttachment), {
+          name: avatarAttachment.name
+        });
+        const bannerFile = new AttachmentBuilder(await downloadAttachment(bannerAttachment), {
+          name: bannerAttachment.name
+        });
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
@@ -213,50 +283,8 @@ client.on('interactionCreate', async (interaction) => {
     );
 
     const message = await interaction.editReply({
-      files: [attachment],
+      files: [attachment, avatarFile, bannerFile],
       components: [row]
-    });
-
-    const collector = message.createMessageComponentCollector({
-      componentType: ComponentType.Button
-    });
-
-    collector.on('collect', async (buttonInteraction) => {
-      if (buttonInteraction.customId === 'download_dm') {
-        await buttonInteraction.deferReply({ ephemeral: true });
-        try {
-          const [avatarBuffer, bannerBuffer] = await Promise.all([
-            downloadAttachment(avatarAttachment),
-            downloadAttachment(bannerAttachment)
-          ]);
-          await buttonInteraction.user.send({
-            content: 'الأفتار والبنر كصورتين منفصلتين:',
-            files: [
-              new AttachmentBuilder(avatarBuffer, { name: avatarAttachment.name }),
-              new AttachmentBuilder(bannerBuffer, { name: bannerAttachment.name })
-            ]
-          });
-          await buttonInteraction.editReply({
-            content: 'تم إرسال الأفتار والبنر إلى الخاص كصورتين منفصلتين.'
-          });
-        } catch (error) {
-          console.error('تعذر إرسال الأفتار والبنر إلى الخاص:', error);
-          await buttonInteraction.editReply({
-            content: 'تعذر إرسال الصورتين إلى الخاص. تأكد من فتح الرسائل الخاصة، ثم جرّب مجددًا.'
-          });
-        }
-      }
-
-      if (buttonInteraction.customId === 'delete_card') {
-        if (buttonInteraction.user.id !== interaction.user.id) {
-          await buttonInteraction.reply({
-            content: 'هذا الزر خاص بمن طلب البطاقة فقط.',
-            ephemeral: true
-          });
-          return;
-        }
-        await message.delete().catch(() => {});
-      }
     });
   } catch (error) {
     console.error('خطأ في تنفيذ أمر /media:', error);

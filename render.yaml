@@ -8,3 +8,5 @@ services:
     envVars:
       - key: DISCORD_TOKEN
         sync: false
+      - key: KEEP_ALIVE_URL
+        value: https://avatar-bot-hws6.onrender.com
