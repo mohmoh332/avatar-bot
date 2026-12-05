@@ -326,12 +326,6 @@ client.on('interactionCreate', async (interaction) => {
         const attachment = new AttachmentBuilder(cardBuffer, {
       name: `${targetUser.username}-card.png`
     });
-        const avatarFile = new AttachmentBuilder(await downloadAttachment(avatarAttachment), {
-          name: avatarAttachment.name
-        });
-        const bannerFile = new AttachmentBuilder(await downloadAttachment(bannerAttachment), {
-          name: bannerAttachment.name
-        });
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
@@ -345,7 +339,7 @@ client.on('interactionCreate', async (interaction) => {
     );
 
     const message = await interaction.editReply({
-      files: [attachment, avatarFile, bannerFile],
+      files: [attachment],
       components: [row]
     });
   } catch (error) {
