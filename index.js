@@ -354,6 +354,31 @@ client.on('interactionCreate', async (interaction) => {
     });
     const cacheTimer = setTimeout(() => mediaByMessage.delete(message.id), 15 * 60 * 1000);
     cacheTimer.unref();
+    try {
+      await interaction.user.send({
+        content: 'الأفتار والبنر كصورتين منفصلتين:',
+        files: [
+          new AttachmentBuilder(avatarBuffer, { name: `avatar-${avatarAttachment.name}` }),
+          new AttachmentBuilder(bannerBuffer, { name: `banner-${bannerAttachment.name}` })
+        ]
+      });
+    } catch (error) {
+      console.error('تعذر إرسال الأفتار والبنر تلقائيًا إلى الخاص:', error);
+      await interaction.followUp({
+        content: 'تعذر إرسال الصور إلى الخاص. افتح الرسائل الخاصة، ثم اضغط زر التنزيل لإعادة المحاولة.',
+        ephemeral: true
+      }).catch((followUpError) => {
+        console.error('تعذر إبلاغ المستخدم بفشل إرسال الصور:', followUpError);
+      });
+      return;
+    }
+
+    await interaction.followUp({
+      content: 'تم إرسال الأفتار والبنر إلى الخاص كصورتين منفصلتين.',
+      ephemeral: true
+    }).catch((error) => {
+      console.error('تعذر تأكيد إرسال الصور إلى الخاص:', error);
+    });
   } catch (error) {
     console.error('خطأ في تنفيذ أمر /media:', error);
     if (interaction.deferred || interaction.replied) {
