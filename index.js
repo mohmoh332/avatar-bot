@@ -11,6 +11,7 @@ const {
   SlashCommandBuilder
 } = require('discord.js');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
+const http = require('http');
 
 const TOKEN = process.env.DISCORD_TOKEN;
 
@@ -21,6 +22,20 @@ if (!TOKEN) {
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers]
+});
+
+const port = Number(process.env.PORT) || 10000;
+const healthServer = http.createServer((request, response) => {
+  if (request.url === '/health') {
+    response.writeHead(200, { 'Content-Type': 'text/plain' });
+    response.end('ok');
+    return;
+  }
+  response.writeHead(200, { 'Content-Type': 'text/plain' });
+  response.end('avatar-bot');
+});
+healthServer.listen(port, () => {
+  console.log(`سيرفر الصحة يعمل على المنفذ ${port}.`);
 });
 
 function drawCover(context, image, x, y, width, height) {
