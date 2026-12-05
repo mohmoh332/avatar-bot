@@ -23,6 +23,7 @@ if (!TOKEN) {
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers]
 });
+const mediaByMessage = new Map();
 
 const port = Number(process.env.PORT) || 10000;
 const healthServer = http.createServer((request, response) => {
@@ -75,15 +76,13 @@ async function downloadAttachment(attachment) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function createCard(targetUser, avatarAttachment, bannerAttachment) {
+async function createCard(targetUser, avatarBuffer, bannerBuffer) {
   const canvas = createCanvas(900, 600);
   const context = canvas.getContext('2d');
 
   context.fillStyle = '#050608';
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  const bannerBuffer = await downloadAttachment(bannerAttachment);
-  const avatarBuffer = await downloadAttachment(avatarAttachment);
   const banner = await loadImage(bannerBuffer);
   const avatar = await loadImage(avatarBuffer);
 
@@ -250,30 +249,29 @@ client.on('interactionCreate', async (interaction) => {
       await interaction.deferReply({ ephemeral: true });
       try {
         const originalFiles = [];
-        const attachments = [...interaction.message.attachments.values()];
-        const separateFiles = attachments.length >= 3 ? attachments.slice(1) : attachments;
-
-        for (const attached of separateFiles) {
-          const response = await fetch(attached.url);
-          if (!response.ok) {
-            throw new Error(`تعذر تنزيل الملف: HTTP ${response.status}`);
-          }
-          originalFiles.push(
-            new AttachmentBuilder(Buffer.from(await response.arrayBuffer()), {
-              name: attached.name
-            })
-          );
-        }
-
-        if (originalFiles.length === 0) {
+        const cachedMedia = mediaByMessage.get(interaction.message.id);
+        const ownerId = cachedMedia?.ownerId ||
+          interaction.message.interactionMetadata?.user?.id ||
+          interaction.message.interaction?.user?.id;
+        if (ownerId !== interaction.user.id) {
           await interaction.editReply({
-            content: 'لا توجد صور مرتبطة بهذه الرسالة القديمة.'
+            content: 'هذا الزر خاص بمن طلب البطاقة فقط.'
+          });
+          return;
+        }
+        if (!cachedMedia || cachedMedia.files.length !== 2) {
+          await interaction.editReply({
+            content: 'انتهت صلاحية بيانات الصور. أنشئ البطاقة من جديد ثم اضغط تنزيل.'
           });
           return;
         }
 
+        originalFiles.push(...cachedMedia.files.map((file) =>
+          new AttachmentBuilder(file.buffer, { name: file.name })
+        ));
+
         await interaction.user.send({
-          content: 'صور البطاقة:',
+          content: 'الأفتار والبنر كصورتين منفصلتين:',
           files: originalFiles
         });
         await interaction.editReply({
@@ -296,6 +294,7 @@ client.on('interactionCreate', async (interaction) => {
         return;
       }
       await interaction.message.delete().catch(() => {});
+      mediaByMessage.delete(interaction.message.id);
       await interaction.deleteReply().catch(() => {});
       return;
     }
@@ -322,7 +321,11 @@ client.on('interactionCreate', async (interaction) => {
       return;
     }
 
-    const cardBuffer = await createCard(targetUser, avatarAttachment, bannerAttachment);
+    const [avatarBuffer, bannerBuffer] = await Promise.all([
+      downloadAttachment(avatarAttachment),
+      downloadAttachment(bannerAttachment)
+    ]);
+    const cardBuffer = await createCard(targetUser, avatarBuffer, bannerBuffer);
         const attachment = new AttachmentBuilder(cardBuffer, {
       name: `${targetUser.username}-card.png`
     });
@@ -342,6 +345,15 @@ client.on('interactionCreate', async (interaction) => {
       files: [attachment],
       components: [row]
     });
+    mediaByMessage.set(message.id, {
+      ownerId: interaction.user.id,
+      files: [
+        { buffer: avatarBuffer, name: `avatar-${avatarAttachment.name}` },
+        { buffer: bannerBuffer, name: `banner-${bannerAttachment.name}` }
+      ]
+    });
+    const cacheTimer = setTimeout(() => mediaByMessage.delete(message.id), 15 * 60 * 1000);
+    cacheTimer.unref();
   } catch (error) {
     console.error('خطأ في تنفيذ أمر /media:', error);
     if (interaction.deferred || interaction.replied) {
