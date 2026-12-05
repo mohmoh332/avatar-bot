@@ -79,76 +79,135 @@ async function createCard(targetUser, avatarAttachment, bannerAttachment) {
   const canvas = createCanvas(900, 600);
   const context = canvas.getContext('2d');
 
-  context.fillStyle = '#08080a';
+  context.fillStyle = '#050608';
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  context.textAlign = 'left';
-  context.textBaseline = 'middle';
-  context.fillStyle = '#f4f4f5';
-  context.font = 'bold 38px sans-serif';
-  context.fillText('From:', 48, 52);
-  context.fillStyle = '#8b9cff';
-  context.fillText(`@${targetUser.username}`, 180, 52, 670);
-
-  const bannerBox = { x: 48, y: 100, width: 804, height: 420, radius: 34 };
   const bannerBuffer = await downloadAttachment(bannerAttachment);
-  const banner = await loadImage(bannerBuffer);
-
-  context.save();
-  roundedRect(
-    context,
-    bannerBox.x,
-    bannerBox.y,
-    bannerBox.width,
-    bannerBox.height,
-    bannerBox.radius
-  );
-  context.clip();
-  drawCover(
-    context,
-    banner,
-    bannerBox.x,
-    bannerBox.y,
-    bannerBox.width,
-    bannerBox.height
-  );
-  const shade = context.createLinearGradient(0, bannerBox.y, 0, bannerBox.y + bannerBox.height);
-  shade.addColorStop(0, 'rgba(0, 0, 0, 0.08)');
-  shade.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
-  context.fillStyle = shade;
-  context.fillRect(bannerBox.x, bannerBox.y, bannerBox.width, bannerBox.height);
-  context.restore();
-
   const avatarBuffer = await downloadAttachment(avatarAttachment);
+  const banner = await loadImage(bannerBuffer);
   const avatar = await loadImage(avatarBuffer);
 
-  const avatarSize = 210;
-  const avatarX = 105;
-  const avatarY = 390;
+  roundedRect(context, 74, 32, 826, 476, 12);
+  context.fillStyle = '#111317';
+  context.fill();
+  context.strokeStyle = '#292d34';
+  context.lineWidth = 3;
+  context.stroke();
+
+  roundedRect(context, 104, 64, 766, 414, 10);
+  context.fillStyle = '#000000';
+  context.fill();
 
   context.save();
   context.beginPath();
-  context.arc(
-    avatarX + avatarSize / 2,
-    avatarY + avatarSize / 2,
-    avatarSize / 2 + 9,
-    0,
-    Math.PI * 2
-  );
-  context.fillStyle = '#08080a';
-  context.fill();
+  context.moveTo(114, 64);
+  context.lineTo(860, 64);
+  context.quadraticCurveTo(870, 64, 870, 74);
+  context.lineTo(870, 297);
+  context.lineTo(104, 297);
+  context.lineTo(104, 74);
+  context.quadraticCurveTo(104, 64, 114, 64);
+  context.closePath();
   context.clip();
-  drawCover(context, avatar, avatarX, avatarY, avatarSize, avatarSize);
+  drawCover(context, banner, 104, 64, 766, 233);
+
+  const bannerShade = context.createLinearGradient(0, 64, 0, 297);
+  bannerShade.addColorStop(0, 'rgba(8, 11, 18, 0.02)');
+  bannerShade.addColorStop(1, 'rgba(8, 11, 18, 0.28)');
+  context.fillStyle = bannerShade;
+  context.fillRect(104, 64, 766, 233);
   context.restore();
 
-  context.fillStyle = '#ffffff';
+  context.save();
+  context.beginPath();
+  context.arc(222, 274, 102, 0, Math.PI * 2);
+  context.fillStyle = '#000000';
+  context.fill();
+  context.clip();
+  context.beginPath();
+  context.arc(222, 274, 92, 0, Math.PI * 2);
+  context.clip();
+  drawCover(context, avatar, 130, 182, 184, 184);
+  context.restore();
+
+  context.beginPath();
+  context.arc(222, 274, 101, 0, Math.PI * 2);
+  context.strokeStyle = '#050608';
+  context.lineWidth = 12;
+  context.stroke();
+
+  context.beginPath();
+  context.arc(222, 274, 101, 0, Math.PI * 2);
+  context.strokeStyle = '#292d34';
+  context.lineWidth = 2;
+  context.stroke();
+
+  context.beginPath();
+  context.arc(284, 323, 21, 0, Math.PI * 2);
+  context.fillStyle = '#050608';
+  context.fill();
+  context.beginPath();
+  context.arc(284, 323, 15, 0, Math.PI * 2);
+  context.fillStyle = '#20b34b';
+  context.fill();
+
+  roundedRect(context, 690, 338, 150, 44, 12);
+  context.fillStyle = '#111319';
+  context.fill();
+
+  const badgeCenters = [712, 764, 816];
+  for (const x of badgeCenters) {
+    context.beginPath();
+    context.arc(x, 360, 15, 0, Math.PI * 2);
+    context.fillStyle = '#20232b';
+    context.fill();
+  }
+
+  context.save();
+  context.translate(712, 360);
+  context.fillStyle = '#ec3c91';
+  for (let petal = 0; petal < 8; petal += 1) {
+    context.beginPath();
+    context.arc(0, -6, 4, 0, Math.PI * 2);
+    context.fill();
+    context.rotate(Math.PI / 4);
+  }
+  context.beginPath();
+  context.arc(0, 0, 4, 0, Math.PI * 2);
+  context.fillStyle = '#ffd25b';
+  context.fill();
+  context.restore();
+
+  context.beginPath();
+  context.moveTo(764, 350);
+  context.lineTo(773, 360);
+  context.lineTo(764, 370);
+  context.lineTo(755, 360);
+  context.closePath();
+  context.fillStyle = '#ff4ab0';
+  context.fill();
+
+  context.beginPath();
+  context.arc(812, 360, 7, Math.PI, 0);
+  context.arc(819, 360, 5, Math.PI, 0);
+  context.lineTo(824, 364);
+  context.lineTo(807, 364);
+  context.closePath();
+  context.fillStyle = '#8ed6ff';
+  context.fill();
+
   context.textAlign = 'left';
-  context.font = 'bold 30px sans-serif';
-  context.fillText(`@${targetUser.username}`, 345, 494, 470);
+  context.textBaseline = 'middle';
+  context.fillStyle = '#ffffff';
+  context.font = 'bold 36px sans-serif';
+  context.fillText(targetUser.globalName || targetUser.username, 135, 399, 680);
+
+  context.fillStyle = '#9aa3b1';
+  context.font = '22px sans-serif';
+  context.fillText(`${targetUser.username} \u2022 Add pronouns`, 135, 440, 680);
 
   return canvas.toBuffer('image/png');
 }
-
 client.once('clientReady', async () => {
   console.log(`البوت شغال باسم: ${client.user.tag}`);
 
